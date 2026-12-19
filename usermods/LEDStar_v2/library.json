@@ -1,0 +1,9 @@
+{
+  "name": "LEDStar",
+  "version": "0.1.1",
+  "wledCompatibility": "16.x.x",
+  "build": {
+    "libArchive": false,
+    "extraScript": "build_metadata.py"
+  }
+}
