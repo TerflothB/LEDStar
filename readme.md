@@ -9,6 +9,27 @@
   <a href="https://gitpod.io/#https://github.com/wled-dev/WLED"><img src="https://img.shields.io/badge/Gitpod-ready--to--code-blue?style=flat-square&logo=gitpod"></a>
 </p>
 
+# My Fork (diff):
+
+- 4 Boards (platformio_override.ini - just a config - not a hw board - but own wiring)
+- 4 Profiles
+  -- default LEDStar
+  -- SparkyV1 LEDStar (white-channel, mic)
+  -- SparkyV2 LEDStar (white-channel, mic)
+  -- DDP-Controller (mic, global segments (ddp))
+
+- Usermod:
+  -- LEDStarV2:
+  -- 4 Effects (incl. Palettes, incl. Presets, incl., custom c++ effect )
+
+But ... dont forget
+
+- Fx: Twinkle
+- Fx: Candle
+- Fx: Pride
+
+=> The Plan: https://www.instagram.com/terfloth.b1/
+
 # Welcome to WLED! ✨
 
 A fast and feature-rich firmware for ESP32 microcontrollers to control addressable LEDs — from simple strips to large 2D matrices and HUB75 panels.
@@ -23,6 +44,7 @@ If you're an AI coding agent, [AGENTS.md](AGENTS.md) is for you - please read it
 ## ⚙️ Features
 
 ### Effects & Visuals
+
 - [**200+ built-in effects**](https://kno.wled.ge/features/effects/) including classic animations, audio-reactive, and 2D/matrix effects
 - [50+ color palettes](https://kno.wled.ge/features/palettes/) plus a built-in **custom palette editor** (PixelForge)
 - [**2D LED matrix support**](https://kno.wled.ge/advanced/mapping/) with dedicated 2D effects and flexible panel mapping
@@ -32,12 +54,14 @@ If you're an AI coding agent, [AGENTS.md](AGENTS.md) is for you - please read it
 - Antialiased drawing functions for smooth graphics
 
 ### Segments & Control
+
 - [**Segments**](https://kno.wled.ge/features/segments/) — apply different effects, colors and palettes to independent parts of your LED setup simultaneously
 - Up to **250 presets** to save and recall colors, effects and segment configurations — supports [playlists](https://kno.wled.ge/features/presets/) for automated cycling
 - Nightlight function with configurable dimming curve
 - Configurable **Auto Brightness Limiter** (per output) for safe operation
 
 ### Hardware Support
+
 - **ESP32** (all variants: original, S2, S3, C3)
 - [**Up to 17 LED outputs**](https://kno.wled.ge/features/multi-strip/) on ESP32 using parallel I2S + RMT
 - [Addressable LED support](https://kno.wled.ge/basics/compatible-led-strips/): WS2812B, WS2811, WS2815, SK6812, WS2805, TM1914, APA102, WS2801, LPD8806, and many more
@@ -48,6 +72,7 @@ If you're an AI coding agent, [AGENTS.md](AGENTS.md) is for you - please read it
 - Full OTA firmware updates (HTTP + ArduinoOTA), password-protectable
 
 ### Connectivity & Integrations
+
 - **WLED app** for [Android](https://play.google.com/store/apps/details?id=ca.cgagnier.wlednativeandroid) and [iOS](https://apps.apple.com/gb/app/wled-native/id6446207239)
 - [JSON](https://kno.wled.ge/interfaces/json-api/) and [HTTP request](https://kno.wled.ge/interfaces/http-api/) APIs
 - **Multi-WiFi** — connect to up to 3 networks with automatic AP fallback
@@ -63,6 +88,7 @@ If you're an AI coding agent, [AGENTS.md](AGENTS.md) is for you - please read it
 - Timers and schedules (NTP time sync, full timezone and DST support)
 
 ### Developer-Friendly
+
 - **Usermod system** — extend WLED with community or custom modules without modifying core code
 - Large and active [usermod library](https://kno.wled.ge/advanced/community-usermods/) including AudioReactive, temperature sensors, rotary encoders, displays, and much more
 - Well-documented [JSON API](https://kno.wled.ge/interfaces/json-api/)
@@ -102,7 +128,7 @@ If WLED brightens up your day, you can [send a gift to Aircoookie via PayPal](ht
 
 ---
 
-*Disclaimer:*
+_Disclaimer:_
 
 If you are prone to photosensitive epilepsy, we recommend you do **not** use this software.  
 If you still want to try, avoid strobe, lightning or noise modes and high effect speed settings.

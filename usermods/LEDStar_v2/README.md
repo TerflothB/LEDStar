@@ -26,9 +26,39 @@ custom_ledstar_profile = node
 The supported values are `node` (the default), `ddp_controller`, `sparky_v1`
 and `sparky_v2`. Unknown values fail the build. The selected profile is shown
 under **Settings > Usermods** and reported as `ledstar_profile` in `/json/info`;
-both installers use it automatically. Profile selection does not configure or
-verify LED buses, DDP destinations, or the actual hardware. Check the existing
-LED configuration before applying the boot preset.
+both installers use it automatically. The firmware does not detect the actual
+hardware: select the correct build for the device.
+
+## Hardware configuration
+
+On a fresh filesystem or after a factory reset, LEDStar applies the hardware
+profile automatically. Existing configurations are preserved, including when
+flashing a different profile; use **Apply Hardware Config** under
+**Settings > Usermods** to replace their LED bus and 2D settings deliberately.
+This also clears per-range color-order overrides. The button asks for confirmation.
+WLED may also adjust the currently active segments while reinitializing the buses;
+presets are not modified. **Hardware Config** reports `Applied` only after the
+active buses and saved settings match the profile; errors are shown
+instead. The DDP profile neither applies nor changes hardware settings.
+
+The node profile uses 12 WS281x RGB LEDs on GPIO 13 with a global 849 mA limit.
+Both Sparky profiles use one SK6812 RGBW LED on GPIO 18 and 12 on GPIO 33,
+with a global 840 mA limit; their bus white modes are manual and dual,
+respectively. Both use a 1D strip layout, GRB order, RMT, 42 FPS, 55 mA per
+LED and disabled per-bus current limits. These values must match the actual
+hardware and power supply. Before the usermod runs, WLED initializes its own
+build-default buses; configure matching `DATA_PINS` and `PIXEL_COUNTS` in the
+PlatformIO environment if those temporary defaults must also match.
+
+For an existing configuration, LEDStar first creates a verified copy named
+`/ledstar-h000001.json`, `/ledstar-h000002.json`, and so on. If a hardware
+application or save fails, WLED may have partially changed the buses: restore
+the backup through `/edit` and reboot. These backups remain on the device and
+do not replace an independent backup. The normal WLED configuration save also
+serializes the other currently loaded settings. Do not edit or upload
+configuration files concurrently with hardware application. If a default
+`ledmap.json` defines matrix dimensions, application stops without changing it.
+GPIO conflicts also stop application before modifying the configuration.
 
 The node profile retains the original two overlapping 0–11 segments. Both
 Sparky profiles use a network segment over LEDs 1–12, a NeoPixel at LED 0,

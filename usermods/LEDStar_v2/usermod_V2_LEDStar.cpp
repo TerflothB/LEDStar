@@ -2,6 +2,7 @@
 #include "wled.h"
 #include "ledstar_preset_installer.h"
 #include "ledstar_preset_model.h"
+#include "ledstar_hw_provisioner.h"
 
 /*
  * LEDStar effects and palettes. The accompanying installer resolves their
@@ -249,6 +250,7 @@ class LEDStarUsermod : public Usermod {
     bool initDone = false;
     bool registrationFailed = false;
     LEDStarPresetInstaller installer;
+    LEDStarHardwareProvisioner hardware;
 
   public:
     void setup() override {
@@ -267,9 +269,10 @@ class LEDStarUsermod : public Usermod {
       if (registrationFailed) DEBUG_PRINTLN(F("LEDStar: registration incomplete"));
       initDone = true;
       installer.begin(!registrationFailed);
+      hardware.begin();
     }
 
-    void loop() override { installer.loop(); }
+    void loop() override { installer.loop(); hardware.loop(); }
 
     void addToConfig(JsonObject& root) override {
       JsonObject top = root.createNestedObject(FPSTR(LEDSTAR_NAME));
@@ -278,13 +281,28 @@ class LEDStarUsermod : public Usermod {
       else top["status"] = F("Active");
       top["version"] = F(LEDSTAR_VERSION " (for LEDStar / WLED " LEDSTAR_WLED_COMPATIBILITY ")");
       top["profile"] = LEDStarPresets::profileName(LEDStarPresets::buildProfile());
+      top["hardware_config"] = hardware.currentStatus();
       top["preset_installation"] = installer.currentStatus();
     }
 
     void appendConfigData(Print& settingsScript) override {
       // Installation runs asynchronously; poll its status after navigation as well.
       settingsScript.print(F(
-        "['status','version','profile','preset_installation'].forEach(function(n){var e=d.querySelector('input[type=\"text\"][name=\"LEDStar:'+n+'\"]');if(e)e.readOnly=true;});"
+        "['status','version','profile','hardware_config','preset_installation'].forEach(function(n){var e=d.querySelector('input[type=\"text\"][name=\"LEDStar:'+n+'\"]');if(e)e.readOnly=true;});"
+        "(function(){var hs=d.querySelector('input[type=\"text\"][name=\"LEDStar:hardware_config\"]');"
+        "if(hs){hs.insertAdjacentHTML('afterend',' <button type=\"button\" id=\"ledstar-hardware\">Apply Hardware Config</button>');"
+        "var hb=d.getElementById('ledstar-hardware');"
+        "var poll=async function(){try{var s=await fetch(getURL('/ledstar/hardware'),{cache:'no-store'});"
+        "if(!s.ok)throw new Error('HTTP '+s.status);hs.value=await s.text();"
+        "if(hs.value==='Queued'||hs.value==='Applying')setTimeout(poll,1000);else hb.disabled=hs.value==='Not applicable for DDP';"
+        "}catch(e){hs.value='Status error: '+e.message;hb.disabled=false;}};"
+        "hb.disabled=hs.value==='Not applicable for DDP';"
+        "hb.onclick=async function(){if(!confirm('Replace LED hardware and 2D settings? Color-order overrides will be cleared and active segments may change.'))return;"
+        "hb.disabled=true;try{var r=await fetch(getURL('/ledstar/hardware'),{method:'POST'});"
+        "hs.value=await r.text();if(!r.ok){hb.disabled=false;return;}setTimeout(poll,500);"
+        "}catch(e){hs.value='Request error: '+e.message;hb.disabled=false;}};"
+        "if(hs.value==='Queued'||hs.value==='Applying'){hb.disabled=true;setTimeout(poll,500);}"
+        "}})();"
         "(function(){var ls=d.querySelector('input[type=\"text\"][name=\"LEDStar:preset_installation\"]');"
         "if(ls){ls.insertAdjacentHTML('afterend',' <button type=\"button\" id=\"ledstar-install\">Install LEDStar Presets</button>');"
         "var lb=d.getElementById('ledstar-install');"

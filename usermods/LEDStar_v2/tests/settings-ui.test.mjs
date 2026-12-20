@@ -10,23 +10,26 @@ assert.ok(body, 'settings script exists');
 const script = [...body[1].matchAll(/"(?:\\.|[^"\\])*"/g)].map(match => JSON.parse(match[0])).join('');
 
 function settings(initialStatus, request) {
-  const fields = Object.fromEntries(['status', 'version', 'profile', 'preset_installation'].map(name =>
-    [name, { value: name === 'preset_installation' ? initialStatus : '', readOnly: false }]));
+  const fields = Object.fromEntries(['status', 'version', 'profile', 'hardware_config', 'preset_installation'].map(name =>
+    [name, { value: name === 'preset_installation' ? initialStatus : name === 'hardware_config' ? 'Pending' : '', readOnly: false }]));
   const button = { disabled: false };
+  const hardwareButton = { disabled: false };
   fields.preset_installation.insertAdjacentHTML = () => {};
+  fields.hardware_config.insertAdjacentHTML = () => {};
   const timers = [];
+  const confirmations = [];
   const d = {
     querySelector(selector) {
       const name = selector.match(/LEDStar:([^"']+)/)?.[1];
       return fields[name] ?? null;
     },
-    getElementById() { return button; }
+    getElementById(id) { return id === 'ledstar-hardware' ? hardwareButton : button; }
   };
   runInNewContext(script, {
-    d, getURL: path => path, fetch: request,
+    d, getURL: path => path, fetch: request, confirm: message => { confirmations.push(message); return true; },
     setTimeout: fn => timers.push(fn)
   });
-  return { fields, button, timers };
+  return { fields, button, hardwareButton, timers, confirmations };
 }
 
 test('install button shows result and makes status fields read-only', async () => {
@@ -35,6 +38,7 @@ test('install button shows result and makes status fields read-only', async () =
     calls.push([path, options?.method ?? 'GET']);
     return { ok: true, text: async () => options?.method === 'POST' ? 'Queued' : 'Installation successful' };
   });
+
   assert.ok(Object.values(ui.fields).every(field => field.readOnly));
   await ui.button.onclick();
   assert.equal(ui.button.disabled, true);
@@ -42,6 +46,21 @@ test('install button shows result and makes status fields read-only', async () =
   assert.equal(ui.fields.preset_installation.value, 'Installation successful');
   assert.equal(ui.button.disabled, false);
   assert.deepEqual(calls, [['/ledstar/install', 'POST'], ['/ledstar/install', 'GET']]);
+});
+
+test('hardware button queues application and displays its verified result', async () => {
+  const calls = [];
+  const ui = settings('Never started', async (path, options) => {
+    calls.push([path, options?.method ?? 'GET']);
+    return { ok: true, text: async () => options?.method === 'POST' ? 'Queued' : 'Applied' };
+  });
+  await ui.hardwareButton.onclick();
+  assert.match(ui.confirmations[0], /Color-order overrides.*segments may change/);
+  assert.equal(ui.hardwareButton.disabled, true);
+  await ui.timers.shift()();
+  assert.equal(ui.fields.hardware_config.value, 'Applied');
+  assert.equal(ui.hardwareButton.disabled, false);
+  assert.deepEqual(calls, [['/ledstar/hardware', 'POST'], ['/ledstar/hardware', 'GET']]);
 });
 
 test('reload resumes polling and failed requests are visible', async () => {

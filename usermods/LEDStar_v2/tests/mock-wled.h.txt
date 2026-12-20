@@ -79,6 +79,9 @@ struct JSONBufferGuard {
   explicit operator bool() const { return true; }
 };
 constexpr uint8_t USERMOD_ID_UNSPECIFIED = 1;
+constexpr uint8_t TYPE_WS2812_RGB = 22, TYPE_SK6812_RGBW = 30, COL_ORDER_GRB = 0;
+constexpr uint8_t RGBW_MODE_MANUAL_ONLY = 0, RGBW_MODE_DUAL = 3, AW_GLOBAL_DISABLED = 255;
+constexpr uint8_t ERR_FS_BEGIN = 10, OUTPUT_MAX_PINS = 5;
 extern bool doCloseFile;
 inline void closeFile() { doCloseFile = false; }
 inline bool presetNeedsSaving() { return false; }
@@ -88,10 +91,74 @@ extern uint8_t cacheInvalidate;
 struct Clock { unsigned long second() { return 1; } };
 extern Clock toki;
 struct Strip {
+  bool isMatrix = false, correctWB = false, cctFromRgb = false;
+  std::vector<int> panel;
+  uint8_t fps = 42;
   unsigned getModeCount() const { return 4; }
   void waitForBus() {}
+  void setTargetFps(unsigned value) { fps = value; }
+  uint8_t getTargetFps() const { return fps; }
 };
 extern Strip strip;
+extern bool cctICused, doInitBusses, configNeedsWrite;
+extern uint8_t errorFlag;
+
+struct BusConfig {
+  uint8_t type, pin, order, white, ledCurrent, driver;
+  uint16_t start, length, maxCurrent;
+  BusConfig(uint8_t t, uint8_t* pins, uint16_t s, uint16_t len, uint8_t co, bool, uint8_t,
+            uint8_t aw, uint16_t, uint8_t ma, uint16_t max, uint8_t drv)
+    : type(t), pin(pins[0]), order(co), white(aw), ledCurrent(ma), driver(drv),
+      start(s), length(len), maxCurrent(max) {}
+};
+extern std::vector<BusConfig> busConfigs;
+struct Bus {
+  BusConfig config;
+  explicit Bus(const BusConfig& value) : config(value) {}
+  bool isOk() const { return true; }
+  bool isPlaceholder() const { return false; }
+  size_t getPins(uint8_t* pins) const { pins[0] = config.pin; return 1; }
+  uint16_t getStart() const { return config.start; }
+  uint16_t getLength() const { return config.length; }
+  uint8_t getType() const { return config.type; }
+  uint8_t getColorOrder() const { return config.order; }
+  uint8_t getAutoWhiteMode() const { return config.white; }
+  uint16_t getLEDCurrent() const { return config.ledCurrent; }
+  uint16_t getMaxCurrent() const { return config.maxCurrent; }
+  uint8_t getDriverType() const { return config.driver; }
+  bool isReversed() const { return false; }
+  unsigned skippedLeds() const { return 0; }
+  bool isOffRefreshRequired() const { return false; }
+  uint16_t getFrequency() const { return 0; }
+  static uint8_t globalWhite;
+  static int cctBlend;
+  static uint8_t getGlobalAWMode() { return globalWhite; }
+  static void setGlobalAWMode(uint8_t value) { globalWhite = value; }
+  static int getCCTBlend() { return cctBlend; }
+  static void setCCTBlend(int value) { cctBlend = value; }
+};
+namespace BusManager {
+  struct ColorOrderMap {
+    uint8_t entries = 0;
+    uint8_t count() const { return entries; }
+    void reset() { entries = 0; }
+  };
+  extern std::vector<Bus> buses;
+  extern uint16_t maxCurrent;
+  extern ColorOrderMap colorOrderMap;
+  inline ColorOrderMap& getColorOrderMap() { return colorOrderMap; }
+  inline size_t getNumBusses() { return buses.size(); }
+  inline Bus* getBus(size_t i) { return i < buses.size() ? &buses[i] : nullptr; }
+  inline uint16_t ablMilliampsMax() { return maxCurrent; }
+  inline void setMilliampsMax(uint16_t value) { maxCurrent = value; }
+}
+enum class PinOwner { None, BusDigital, Button };
+namespace PinManager {
+  extern int conflictPin;
+  inline bool isPinOk(uint8_t pin, bool) { return pin < 40; }
+  inline bool isPinAllocated(uint8_t pin) { return pin == conflictPin; }
+  inline PinOwner getPinOwner(uint8_t) { return PinOwner::Button; }
+}
 extern std::vector<int> usermodPalettes;
 extern const char JSON_palette_names[];
 inline uint8_t extractModeName(uint8_t mode, const char* source, char* dest, uint8_t maxLen) {
